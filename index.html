@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PageCheck - SEO, speed and tracking audit for a page's HTML</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1b1b18;--mut:#6a685f;--line:#e3e0d6;--acc:#1f5f4a;--high:#b3261e;--med:#b85c00;--low:#55616b;--ok:#1f6b3a}
+@media (prefers-color-scheme:dark){:root{--bg:#141412;--card:#1d1d1a;--ink:#ecebe5;--mut:#a09e93;--line:#34332d;--acc:#6fcaa5;--high:#ff8a80;--med:#ffb066;--low:#9fb0bb;--ok:#7bd69b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:920px;margin:0 auto;padding:24px 16px 64px}h1{font-size:26px;margin:0 0 4px}p.sub{color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+textarea{width:100%;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;padding:9px 16px;cursor:pointer}
+@media(prefers-color-scheme:dark){button{color:#0d1a14}}button.ghost{background:transparent;color:var(--acc)}
+.top{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.score{font-size:40px;font-weight:800;line-height:1}
+.verdict{font-weight:600}.mut{color:var(--mut);font-size:13px}
+.pill{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid currentColor;margin-right:6px}
+.s-high{color:var(--high)}.s-medium{color:var(--med)}.s-low{color:var(--low)}
+.cat{margin:16px 0 0;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.f{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:8px}.f h3{margin:0 0 4px;font-size:16px}.f p{margin:4px 0;font-size:14px}
+.f code{display:block;margin:6px 0;padding:6px 8px;background:var(--bg);border-radius:6px;font:12px ui-monospace,Menlo,monospace;overflow-x:auto;white-space:pre}
+.where{font:12px ui-monospace,Menlo,monospace;color:var(--mut)}a{color:var(--acc)}footer{color:var(--mut);font-size:13px;margin-top:24px}
+</style>
+</head>
+<body>
+<main>
+<h1>PageCheck</h1>
+<p class="sub">Paste the HTML of a marketing page. Get an audit of SEO basics, speed risks and tracking mistakes, with the exact line for each. It runs in your browser, nothing is uploaded.</p>
+<div class="card">
+  <label for="html">Page HTML (View Source, or a saved .html file)</label>
+  <textarea id="html" rows="14" spellcheck="false"></textarea>
+  <div class="row"><button id="run" type="button">Audit page</button><button id="sample" type="button" class="ghost">Load sample</button><button id="clear" type="button" class="ghost">Clear</button></div>
+  <div class="mut" style="margin-top:8px">The sample is a made-up landing page that breaks most rules on purpose.</div>
+</div>
+<div id="out" aria-live="polite"></div>
+<div class="card mut"><strong>What this is, and is not.</strong> Static checks on the HTML you paste: no page is loaded, no JavaScript runs, and nothing is measured. It cannot see what a tag manager injects after load, real Core Web Vitals, or how a page ranks. Use it to catch the mistakes that are visible in the source, then confirm with Lighthouse and your analytics debug view.</div>
+<footer>Source and tests: <a href="https://github.com/dev-sanidhya/pagecheck">github.com/dev-sanidhya/pagecheck</a></footer>
+</main>
+<script src="core.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var SAMPLE='<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>Home</title>\n<script src="https://cdn.example.com/jquery.js"></script>\n<script src="https://cdn.example.com/slider.js"></script>\n<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-ABC123"></script>\n<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-ABC123"></script>\n<script async src="https://www.googletagmanager.com/gtag/js?id=G-ABCDEF1234"></script>\n<script>dataLayer.push({page: "home"});</script>\n<link href="https://fonts.googleapis.com/css2?family=Inter" rel="stylesheet">\n</head>\n<body>\n<h1>Summer collection</h1>\n<h1>Free shipping</h1>\n<img src="/hero.png" loading="lazy">\n<img src="/a.png" alt="a">\n<img src="/b.png" alt="b">\n<img src="/c.png" alt="c">\n<a href="#">Shop now</a>\n</body>\n</html>';
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function run(){
+ var r=PageCheck.audit($('html').value);
+ if(r.empty){$('out').innerHTML='<div class="card mut">'+esc(r.verdictText)+'</div>';return}
+ var h='<div class="card"><div class="top"><div class="score" aria-label="score">'+r.score+'</div><div><div class="verdict">'+esc(r.verdictText)+'</div><div style="margin-top:6px"><span class="pill s-high">'+r.counts.high+' high</span><span class="pill s-medium">'+r.counts.medium+' medium</span><span class="pill s-low">'+r.counts.low+' low</span></div></div></div>';
+ h+='<p class="mut">'+r.stats.images+' images, '+r.stats.scripts+' scripts, '+r.stats.externalHosts+' external hosts, '+r.stats.kb+' KB of HTML. The score is only a rough summary: 100 minus 12 per high, 5 per medium and 2 per low finding.</p></div>';
+ ['SEO','Performance','Tracking'].forEach(function(cat){
+  var list=r.findings.filter(function(f){return f.cat===cat});
+  if(!list.length)return;
+  h+='<div class="card"><div class="cat" style="margin-top:0">'+cat+' ('+list.length+')</div>';
+  list.forEach(function(f){h+='<div class="f"><h3><span class="s-'+f.sev+'">['+f.sev.toUpperCase()+']</span> '+esc(f.title)+'</h3>'+(f.line?'<div class="where">line '+f.line+'</div>':'')+(f.snippet?'<code>'+esc(f.snippet)+'</code>':'')+'<p><strong>Why:</strong> '+esc(f.why)+'</p><p><strong>Fix:</strong> '+esc(f.fix)+'</p></div>'});
+  h+='</div>';
+ });
+ $('out').innerHTML=h;
+}
+$('run').addEventListener('click',run);
+$('sample').addEventListener('click',function(){$('html').value=SAMPLE;run()});
+$('clear').addEventListener('click',function(){$('html').value='';$('out').innerHTML=''});
+$('html').value=SAMPLE;run();
+})();
+</script>
+</body>
+</html>
